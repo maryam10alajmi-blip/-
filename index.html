@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مساعد العروض التقديمية</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap');
+
+:root {
+  --bg: #0f0f13;
+  --surface: #16161e;
+  --card: #1e1e2a;
+  --border: #2a2a3a;
+  --accent: #7c6af7;
+  --accent2: #a594f9;
+  --green: #1A5C38;
+  --teal: #2D9B96;
+  --orange: #D4622A;
+  --text: #f0eeff;
+  --muted: #888;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Cairo', sans-serif;
+  min-height: 100vh;
+}
+
+header {
+  background: linear-gradient(135deg, #1a1a2e, #16213e);
+  border-bottom: 1px solid var(--border);
+  padding: 18px 40px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+header h1 { font-size: 20px; font-weight: 900; color: var(--text); }
+header p  { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* API bar */
+#api-bar {
+  background: #1a1a2e;
+  border-bottom: 1px solid var(--border);
+  padding: 10px 40px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#api-bar label { font-size: 13px; color: var(--muted); }
+#api-bar input {
+  flex:1; min-width:200px;
+  padding: 7px 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 13px;
+  direction: ltr;
+}
+#api-bar button {
+  padding: 7px 16px;
+  background: var(--accent);
+  color: white;
+  border: none; border-radius: 8px;
+  font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+#api-bar a { font-size: 12px; color: var(--accent2); text-decoration: none; }
+#api-status { font-size: 12px; }
+#api-status.ok { color: #4caf7d; font-weight: 700; }
+
+.main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 20px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+
+@media(max-width:768px) { .main { grid-template-columns:1fr; } }
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.panel-header {
+  padding: 13px 18px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-body { padding: 18px; }
+
+/* Inputs */
+.input-group { margin-bottom: 14px; }
+.input-group label { display:block; font-size:12px; color:var(--muted); margin-bottom:6px; font-weight:600; }
+
+textarea {
+  width:100%; height:200px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px; color: var(--text);
+  font-family: inherit; font-size: 14px;
+  resize: vertical; direction: rtl; line-height: 1.8;
+  outline: none; transition: border-color .2s;
+}
+textarea:focus { border-color: var(--accent); }
+
+select {
+  width:100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 12px; color: var(--text);
+  font-family: inherit; font-size: 13px; cursor: pointer; outline:none;
+}
+
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+.btn-generate {
+  width:100%; padding:13px;
+  background: linear-gradient(135deg, var(--accent), #5b4be0);
+  color:white; border:none; border-radius:10px;
+  font-family:inherit; font-size:15px; font-weight:900;
+  cursor:pointer; transition: opacity .2s; margin-top:4px;
+}
+.btn-generate:hover { opacity:.9; }
+.btn-generate:disabled { opacity:.5; cursor:not-allowed; }
+
+/* Results */
+.loading {
+  display:flex; align-items:center; justify-content:center;
+  gap:10px; padding:50px; color:var(--muted); font-size:14px;
+}
+.spinner {
+  width:22px; height:22px;
+  border:3px solid var(--border); border-top-color:var(--accent);
+  border-radius:50%; animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+
+.empty-state { text-align:center; padding:60px 20px; color:var(--muted); font-size:14px; }
+.empty-state .icon { font-size:40px; margin-bottom:12px; }
+
+/* Slide cards */
+.slide-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 14px;
+  overflow: hidden;
+  transition: border-color .2s;
+}
+.slide-card:hover { border-color: var(--accent); }
+
+.slide-card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: rgba(124,106,247,.08);
+  border-bottom: 1px solid var(--border);
+}
+
+.slide-num {
+  width: 28px; height: 28px;
+  background: var(--accent);
+  border-radius: 50%;
+  display: flex; align-items:center; justify-content:center;
+  font-size: 12px; font-weight: 900; color:white; flex-shrink:0;
+}
+
+.slide-type {
+  font-size: 11px; font-weight: 700;
+  padding: 3px 9px; border-radius: 20px;
+}
+.type-cover    { background:#1A5C3830; color:#4caf7d; }
+.type-divider  { background:#2D9B9630; color:#2D9B96; }
+.type-rows     { background:#7c6af730; color:#a594f9; }
+.type-kpi      { background:#D4622A30; color:#D4622A; }
+.type-channels { background:#7AB4D030; color:#7AB4D0; }
+.type-closing  { background:#88888830; color:#aaa; }
+
+.slide-title { font-size:14px; font-weight:700; }
+
+.slide-card-body { padding: 12px 14px; }
+
+.slide-field { margin-bottom:8px; }
+.slide-field-label { font-size:11px; color:var(--muted); font-weight:700; margin-bottom:3px; }
+.slide-field-value { font-size:13px; color:var(--text); line-height:1.7; }
+
+.slide-field-value ul { padding-right:18px; }
+.slide-field-value ul li { margin-bottom:3px; }
+
+.design-tip {
+  background: rgba(124,106,247,.06);
+  border-right: 3px solid var(--accent);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--accent2);
+  margin-top: 8px;
+  line-height: 1.6;
+}
+
+/* Code output */
+.code-panel { margin-top: 22px; }
+
+.code-block {
+  background: #0d0d15;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  direction: ltr;
+  text-align: left;
+  color: #c9d1d9;
+  max-height: 400px;
+  overflow-y: auto;
+  white-space: pre;
+  line-height: 1.6;
+}
+
+.code-block .kw  { color: #ff7b72; }
+.code-block .fn  { color: #d2a8ff; }
+.code-block .str { color: #a5d6ff; }
+.code-block .cmt { color: #6e7681; }
+
+.btn-copy-code {
+  margin-top: 10px;
+  padding: 8px 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .15s;
+}
+.btn-copy-code:hover { background: var(--border); }
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.tab-btn {
+  flex: 1;
+  padding: 10px;
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .2s;
+}
+.tab-btn.active {
+  background: rgba(124,106,247,.15);
+  border-color: var(--accent);
+  color: var(--accent2);
+}
+
+/* Upload zone */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  padding: 30px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .2s;
+  margin-bottom: 14px;
+}
+.upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: rgba(124,106,247,.05); }
+.upload-zone .icon { font-size: 32px; margin-bottom: 8px; }
+.upload-zone p { font-size: 13px; color: var(--muted); }
+.upload-zone strong { color: var(--accent2); }
+#file-input { display: none; }
+
+.file-info {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.file-info .fname { color: var(--accent2); font-weight: 700; flex:1; }
+.file-info .fsize { color: var(--muted); font-size:11px; }
+.btn-clear {
+  background: none; border: none;
+  color: var(--muted); font-size: 16px; cursor: pointer;
+}
+
+/* Review results */
+.review-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.review-card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.priority { font-size:11px; font-weight:700; padding:3px 9px; border-radius:20px; }
+.priority-high   { background:#e53e3e30; color:#fc8181; }
+.priority-medium { background:#dd6b2030; color:#f6ad55; }
+.priority-low    { background:#2D9B9630; color:#2D9B96; }
+.review-card-body { padding: 12px 14px; font-size:13px; line-height:1.7; color:#ccc; }
+.suggestion-box {
+  background: rgba(124,106,247,.08);
+  border-right: 3px solid var(--accent);
+  border-radius:6px; padding:8px 12px;
+  margin-top:8px; font-size:12px; color:var(--accent2);
+}
+
+/* Methodology badge */
+.method-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(124,106,247,.12);
+  border: 1px solid rgba(124,106,247,.3);
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent2);
+  margin-bottom: 14px;
+}
+
+.summary-box {
+  background: var(--card);
+  border-right: 3px solid var(--teal);
+  border-radius: 8px;
+  padding: 12px 15px;
+  font-size: 13px;
+  color: #ccc;
+  line-height: 1.7;
+  margin-bottom: 16px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div style="font-size:28px">🎯</div>
+  <div>
+    <h1>مساعد العروض التقديمية</h1>
+    <p>أدخل المحتوى ← يقترح الهيكل ← يولّد الكود جاهزاً</p>
+  </div>
+</header>
+
+<div id="api-bar">
+  <label>🔑 مفتاح Groq:</label>
+  <input type="password" id="api-key-input" placeholder="gsk_...">
+  <button onclick="saveKey()">حفظ</button>
+  <span id="api-status"></span>
+  <a href="https://console.groq.com/keys" target="_blank">← مفتاح مجاني</a>
+</div>
+
+<div class="main">
+
+  <!-- Input -->
+  <div>
+    <div class="panel">
+      <div class="panel-body" style="padding-bottom:0">
+        <!-- Tabs -->
+        <div class="tabs">
+          <button class="tab-btn active" id="tab-new" onclick="switchTab('new')">✨ إنشاء عرض جديد</button>
+          <button class="tab-btn" id="tab-review" onclick="switchTab('review')">🔍 مراجعة عرض موجود</button>
+        </div>
+      </div>
+
+      <!-- Tab: New -->
+      <div id="pane-new" class="panel-body">
+        <div class="input-group">
+          <label>الصق محتوى الحملة أو العرض هنا</label>
+          <textarea id="content-input" placeholder="مثال: حملة توعوية بعنوان «نبضات المدينة» تهدف إلى رفع الوعي بأهمية النقل العام...&#10;&#10;أهداف الحملة:&#10;- الوصول لـ 5 مليون شخص&#10;- تحسين صورة النقل العام&#10;&#10;القنوات: سناب شات، تويتر، لوحات خارجية"></textarea>
+        </div>
+
+        <div class="grid-2">
+          <div class="input-group">
+            <label>المنهجية</label>
+            <select id="methodology">
+              <option value="auto">🤖 اختر تلقائياً</option>
+              <option value="pyramid">هرم ماكنزي (النتيجة أولاً)</option>
+              <option value="scqa">SCQA (موقف ← تعقيد ← سؤال ← إجابة)</option>
+              <option value="story">بنية القصة (بطل ← تحدي ← حل)</option>
+              <option value="pas">PAS (مشكلة ← تأزيم ← حل)</option>
+              <option value="ted">TED (فكرة محورية)</option>
+              <option value="duarte">Duarte — ما هو / ما يمكن أن يكون</option>
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label>الستايل البصري</label>
+            <select id="visual-style">
+              <option value="auto">🤖 اختر تلقائياً</option>
+              <option value="bold">Bold — جريء وتأثيري</option>
+              <option value="minimal">Minimal — نظيف وهادئ</option>
+              <option value="corporate">Corporate — احترافي رسمي</option>
+              <option value="editorial">Editorial — مجلة وإبداعي</option>
+              <option value="dark">Dark Cinematic — داكن سينمائي</option>
+              <option value="data">Data-Heavy — بيانات ومؤشرات</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label>عدد الشرائح المستهدف</label>
+          <select id="slide-count">
+            <option value="auto">🤖 حسب المحتوى</option>
+            <option value="6">6 شرائح</option>
+            <option value="8">8 شرائح</option>
+            <option value="10">10 شرائح</option>
+            <option value="12">12 شريحة</option>
+            <option value="15">15 شريحة</option>
+          </select>
+        </div>
+
+        <button class="btn-generate" id="gen-btn" onclick="generate()">✨ توليد هيكل العرض</button>
+      </div>
+
+      <!-- Tab: Review -->
+      <div id="pane-review" class="panel-body" style="display:none;">
+        <input type="file" id="file-input" accept=".pptx" onchange="handleFile(this)">
+
+        <div class="upload-zone" id="upload-zone"
+          onclick="document.getElementById('file-input').click()"
+          ondragover="event.preventDefault();this.classList.add('drag')"
+          ondragleave="this.classList.remove('drag')"
+          ondrop="handleDrop(event)">
+          <div class="icon">📂</div>
+          <p>اسحب ملف <strong>PPTX</strong> هنا أو اضغط للاختيار</p>
+        </div>
+
+        <div class="file-info" id="file-info" style="display:none;">
+          <span style="font-size:20px">📊</span>
+          <span class="fname" id="file-name">—</span>
+          <span class="fsize" id="file-size">—</span>
+          <button class="btn-clear" onclick="clearFile()" title="إزالة">✕</button>
+        </div>
+
+        <div class="input-group">
+          <label>ملاحظات إضافية (اختياري)</label>
+          <textarea id="review-notes" style="height:80px"
+            placeholder="مثال: العرض لجمهور تنفيذي، أريد تحسين تدفق القصة..."></textarea>
+        </div>
+
+        <button class="btn-generate" id="review-btn" onclick="reviewPPTX()">🔍 مراجعة العرض واقتراح تعديلات</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Output -->
+  <div>
+    <div class="panel" style="min-height:400px; max-height:90vh; overflow-y:auto;">
+      <div class="panel-header">🗂️ هيكل العرض المقترح</div>
+      <div class="panel-body" id="results-area">
+        <div class="empty-state">
+          <div class="icon">🎨</div>
+          <div>أدخل المحتوى واضغط «توليد هيكل العرض»</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Code Output (full width) -->
+<div style="max-width:1200px; margin:0 auto; padding:0 20px 40px;">
+  <div class="panel code-panel" id="code-panel" style="display:none;">
+    <div class="panel-header">💻 الكود الجاهز للـ RRM_TEMPLATE.js</div>
+    <div class="panel-body">
+      <div class="code-block" id="code-output"></div>
+      <button class="btn-copy-code" onclick="copyCode()">📋 نسخ الكود</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── API Key ────────────────────────────────────────────
+const keyInput  = document.getElementById('api-key-input');
+const apiStatus = document.getElementById('api-status');
+
+(function init() {
+  const saved = localStorage.getItem('groq_key');
+  if (saved) { keyInput.value = saved; apiStatus.textContent='✓ محفوظ'; apiStatus.className='ok'; }
+})();
+
+function saveKey() {
+  const k = keyInput.value.trim();
+  if (!k) return;
+  localStorage.setItem('groq_key', k);
+  apiStatus.textContent = '✓ تم الحفظ'; apiStatus.className = 'ok';
+}
+
+function getKey() { return keyInput.value.trim() || localStorage.getItem('groq_key') || ''; }
+
+// ── Generate ───────────────────────────────────────────
+async function generate() {
+  const key = getKey();
+  if (!key) { alert('أدخل مفتاح Groq أولاً'); return; }
+
+  const content    = document.getElementById('content-input').value.trim();
+  const method     = document.getElementById('methodology').value;
+  const style      = document.getElementById('visual-style').value;
+  const slideCount = document.getElementById('slide-count').value;
+
+  if (!content) { alert('أدخل المحتوى أولاً'); return; }
+
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true; btn.textContent = '⏳ جار التحليل...';
+
+  document.getElementById('results-area').innerHTML =
+    `<div class="loading"><div class="spinner"></div> يحلل المحتوى ويبني الهيكل...</div>`;
+  document.getElementById('code-panel').style.display = 'none';
+
+  try {
+    const result = await callGroq(key, content, method, style, slideCount);
+    renderResults(result);
+    renderCode(result);
+  } catch(e) {
+    document.getElementById('results-area').innerHTML =
+      `<div style="color:#e53e3e;padding:30px;text-align:center;">⚠️ ${e.message}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = '✨ توليد هيكل العرض';
+  }
+}
+
+// ── Groq ──────────────────────────────────────────────
+async function callGroq(apiKey, content, method, style, slideCount) {
+  const methodMap = {
+    auto: 'اختر المنهجية الأنسب تلقائياً',
+    pyramid: 'هرم ماكنزي — ابدأ بالنتيجة ثم الدعم',
+    scqa: 'SCQA — موقف، تعقيد، سؤال، إجابة',
+    story: 'بنية القصة — بطل، تحدي، حل',
+    pas: 'PAS — مشكلة، تأزيم، حل',
+    ted: 'TED — فكرة محورية واحدة تتفرع منها',
+    duarte: 'Duarte — ما هو الوضع الحالي vs ما يمكن أن يكون'
+  };
+
+  const styleMap = {
+    auto: 'اختر الستايل الأنسب تلقائياً',
+    bold: 'Bold Impact — ألوان جريئة، خطوط ضخمة، مساحة بيضاء واسعة',
+    minimal: 'Minimalist — أبيض وأسود، خط رفيع، مساحة تنفس كبيرة',
+    corporate: 'Corporate — أزرق وكحلي، منظم، احترافي',
+    editorial: 'Editorial Magazine — صور كبيرة، تايبوغرافي إبداعي',
+    dark: 'Dark Cinematic — خلفية داكنة، إضاءة بارزة، سينمائي',
+    data: 'Data-Heavy — مخططات، أرقام كبيرة، جداول'
+  };
+
+  const prompt = `أنت خبير في تصميم العروض التقديمية. لديك نظام قوالب اسمه RRM_TEMPLATE يحتوي على 6 أنواع شرائح:
+
+**أنواع الشرائح المتاحة:**
+1. **cover** — الغلاف: campaignType, title, subtitle, date
+2. **divider** — فاصل قسم: titleAr, titleEn
+3. **rows** — بطاقات صفية (حتى 4 صفوف): slideTitle, cards[{num, label, body, color}], colors: green/teal
+4. **kpi** — مؤشرات (حتى 4 بطاقات): slideTitle, kpis[{metric, label, sub, color}], sideText
+5. **channels** — قنوات/تكتيكات (حتى 6 بطاقات): slideTitle, cards[{num, name, items, color}]
+6. **closing** — الختام: title, subtitle, steps[حتى 4 خطوات]
+
+**قواعد مهمة:**
+- الستايل يجب أن يكون موحداً طوال العرض (لا خلط)
+- الخطوط المقترحة يجب أن تكون بهيجة وواضحة
+- كل شريحة يجب أن تحمل رسالة واحدة واضحة
+
+**المنهجية المطلوبة:** ${methodMap[method]}
+**الستايل البصري:** ${styleMap[style]}
+**عدد الشرائح:** ${slideCount === 'auto' ? 'حسب المحتوى (6-12 شريحة)' : slideCount + ' شرائح'}
+
+**المحتوى:**
+${content}
+
+أعد JSON فقط بهذا الشكل:
+{
+  "methodology": "اسم المنهجية المستخدمة",
+  "methodology_reason": "لماذا هذه المنهجية الأنسب",
+  "visual_style": "اسم الستايل",
+  "style_description": "وصف الستايل وكيف يظهر",
+  "fonts": { "heading": "اسم الخط للعناوين", "body": "اسم الخط للنص", "reason": "سبب الاختيار" },
+  "colors": { "primary": "#hex", "secondary": "#hex", "accent": "#hex", "note": "وصف" },
+  "slides": [
+    {
+      "num": 1,
+      "type": "cover|divider|rows|kpi|channels|closing",
+      "purpose": "ما هدف هذه الشريحة",
+      "design_tip": "نصيحة تصميمية للشريحة",
+      "data": { /* البيانات حسب نوع الشريحة */ }
+    }
+  ],
+  "overall_tip": "نصيحة عامة للعرض"
+}`;
+
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type':'application/json', 'Authorization':`Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model: 'llama-3.3-70b-versatile',
+      messages: [{ role:'user', content: prompt }],
+      temperature: 0.3,
+      max_tokens: 4096
+    })
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(()=>({}));
+    throw new Error(err?.error?.message || `خطأ ${res.status}`);
+  }
+
+  const data = await res.json();
+  let raw = data.choices?.[0]?.message?.content || '';
+  raw = raw.replace(/^```[a-z]*\n?/i,'').replace(/\n?```$/,'').trim();
+
+  return safeJSON(raw);
+}
+
+function safeJSON(raw) {
+  try { return JSON.parse(raw); } catch(e) {}
+  const s = raw.indexOf('{'), e2 = raw.lastIndexOf('}');
+  if (s === -1) throw new Error('تعذّر قراءة الرد، حاول مجدداً');
+  let json = raw.slice(s, e2+1);
+  try { return JSON.parse(json); } catch(e) {
+    // close open strings/brackets
+    let inStr=false, esc=false, stack=[];
+    for(let i=0;i<json.length;i++){
+      const c=json[i];
+      if(esc){esc=false;continue;}
+      if(c==='\\'){esc=true;continue;}
+      if(c==='"'){inStr=!inStr;continue;}
+      if(!inStr){
+        if(c==='{')stack.push('}');
+        else if(c==='[')stack.push(']');
+        else if(c==='}'||c===']')stack.pop();
+      }
+    }
+    if(inStr) json+='"';
+    json = json.replace(/,\s*$/,'');
+    json += stack.reverse().join('');
+    try { return JSON.parse(json); } catch(e) {
+      throw new Error('تعذّر قراءة الرد، حاول بمحتوى أقصر');
+    }
+  }
+}
+
+// ── Render Results ─────────────────────────────────────
+const typeLabels = { cover:'غلاف', divider:'فاصل', rows:'بطاقات صفية', kpi:'مؤشرات', channels:'قنوات', closing:'ختام' };
+const typeColors = { cover:'type-cover', divider:'type-divider', rows:'type-rows', kpi:'type-kpi', channels:'type-channels', closing:'type-closing' };
+
+function renderResults(r) {
+  const area = document.getElementById('results-area');
+  const slides = r.slides || [];
+
+  let html = '';
+
+  // Header info
+  html += `<div class="method-badge">📐 ${esc(r.methodology || '')}</div>`;
+  html += `<div class="summary-box">${esc(r.methodology_reason||'')} — ${esc(r.style_description||'')}</div>`;
+
+  if (r.fonts) {
+    html += `<div style="font-size:12px;color:var(--muted);margin-bottom:12px;">
+      🖊️ <strong style="color:var(--accent2)">${esc(r.fonts.heading)}</strong> للعناوين &nbsp;|&nbsp;
+      <strong style="color:var(--accent2)">${esc(r.fonts.body)}</strong> للنص &nbsp;—&nbsp; ${esc(r.fonts.reason||'')}
+    </div>`;
+  }
+
+  slides.forEach((slide, i) => {
+    const typeCls = typeColors[slide.type] || 'type-cover';
+    const typeLabel = typeLabels[slide.type] || slide.type;
+
+    html += `<div class="slide-card">
+      <div class="slide-card-header">
+        <div class="slide-num">${slide.num || i+1}</div>
+        <span class="slide-type ${typeCls}">${typeLabel}</span>
+        <span class="slide-title">${esc(slide.purpose || '')}</span>
+      </div>
+      <div class="slide-card-body">
+        ${renderSlideData(slide)}
+        ${slide.design_tip ? `<div class="design-tip">💡 ${esc(slide.design_tip)}</div>` : ''}
+      </div>
+    </div>`;
+  });
+
+  if (r.overall_tip) {
+    html += `<div class="design-tip" style="margin-top:6px;">✨ ${esc(r.overall_tip)}</div>`;
+  }
+
+  area.innerHTML = html;
+}
+
+function renderSlideData(slide) {
+  const d = slide.data || {};
+  let html = '';
+
+  if (slide.type === 'cover') {
+    html += field('نوع الحملة', d.campaignType);
+    html += field('العنوان', d.title);
+    html += field('العنوان الفرعي', d.subtitle);
+  } else if (slide.type === 'divider') {
+    html += field('عنوان القسم', d.titleAr);
+    html += field('Subtitle', d.titleEn);
+  } else if (slide.type === 'rows') {
+    html += field('عنوان الشريحة', d.slideTitle);
+    if (d.cards) html += field('البطاقات', d.cards.map(c => `<li><strong>${esc(c.label)}</strong> — ${esc(c.body)}</li>`).join(''), true);
+  } else if (slide.type === 'kpi') {
+    html += field('عنوان الشريحة', d.slideTitle);
+    if (d.kpis) html += field('المؤشرات', d.kpis.map(k => `<li><strong>${esc(k.metric)}</strong> ${esc(k.label)} — ${esc(k.sub||'')}</li>`).join(''), true);
+    if (d.sideText) html += field('النص الجانبي', d.sideText);
+  } else if (slide.type === 'channels') {
+    html += field('عنوان الشريحة', d.slideTitle);
+    if (d.cards) html += field('القنوات', d.cards.map(c => `<li><strong>${esc(c.name)}</strong> — ${esc(c.items||'')}</li>`).join(''), true);
+  } else if (slide.type === 'closing') {
+    html += field('العنوان', d.title);
+    html += field('الشريط', d.subtitle);
+    if (d.steps) html += field('الخطوات', d.steps.map(s => `<li>${esc(s)}</li>`).join(''), true);
+  }
+
+  return html;
+}
+
+function field(label, value, isList=false) {
+  if (!value) return '';
+  return `<div class="slide-field">
+    <div class="slide-field-label">${label}</div>
+    <div class="slide-field-value">${isList ? `<ul>${value}</ul>` : esc(value)}</div>
+  </div>`;
+}
+
+// ── Render Code ────────────────────────────────────────
+function renderCode(r) {
+  const slides = r.slides || [];
+  let lines = [];
+
+  lines.push(`// ════════════════════════════════════════`);
+  lines.push(`// منهجية: ${r.methodology || ''}`);
+  lines.push(`// ستايل: ${r.visual_style || ''}`);
+  lines.push(`// الخطوط: ${r.fonts?.heading || ''} / ${r.fonts?.body || ''}`);
+  lines.push(`// ════════════════════════════════════════`);
+  lines.push('');
+  lines.push(`pres.title = "اسم العرض";`);
+  lines.push(`const OUTPUT_FILE = "عرضي.pptx";`);
+  lines.push(`const PRES_TITLE  = "عنوان يظهر أعلى كل شريحة";`);
+  lines.push('');
+
+  slides.forEach((slide, i) => {
+    const d = slide.data || {};
+    lines.push(`// ── شريحة ${slide.num || i+1}: ${typeLabels[slide.type] || slide.type} ──`);
+    lines.push(`{`);
+    lines.push(`  const s = pres.addSlide();`);
+
+    if (slide.type === 'cover') {
+      lines.push(`  addCoverSlide(s, {`);
+      lines.push(`    campaignType: "${d.campaignType || ''}",`);
+      lines.push(`    title:        "${d.title || ''}",`);
+      lines.push(`    subtitle:     "${d.subtitle || ''}",`);
+      lines.push(`    date:         "${d.date || '2026'}"`);
+      lines.push(`  });`);
+    } else if (slide.type === 'divider') {
+      lines.push(`  addSectionDivider(s, "${d.titleAr || ''}", "${d.titleEn || ''}");`);
+    } else if (slide.type === 'rows') {
+      lines.push(`  addHeader(s, "${d.slideTitle || ''}");`);
+      const ys = [1.52, 2.45, 3.38, 4.31];
+      const cols = ['C.green','C.teal','C.green','C.teal'];
+      (d.cards || []).slice(0,4).forEach((c,ci) => {
+        lines.push(`  addRowCard(s, ${ys[ci]}, { num: "${c.num||String(ci+1).padStart(2,'0')}", label: "${c.label||''}", body: "${c.body||''}", color: ${cols[ci]} });`);
+      });
+    } else if (slide.type === 'kpi') {
+      lines.push(`  addHeader(s, "${d.slideTitle || ''}");`);
+      const pos = [[0.3,1.52],[3.25,1.52],[0.3,3.27],[3.25,3.27]];
+      const kcols = ['C.green','C.teal','C.teal','C.green'];
+      (d.kpis || []).slice(0,4).forEach((k,ki) => {
+        lines.push(`  addKpiCard(s, ${pos[ki][0]}, ${pos[ki][1]}, { metric: "${k.metric||''}", label: "${k.label||''}", sub: "${k.sub||''}", color: ${kcols[ki]} });`);
+      });
+      if (d.sideText) lines.push(`  // النص الجانبي (x=6.5): "${d.sideText}"`);
+    } else if (slide.type === 'channels') {
+      lines.push(`  addHeader(s, "${d.slideTitle || ''}");`);
+      lines.push(`  addChannelCards(s, [`);
+      (d.cards || []).slice(0,6).forEach((c,ci) => {
+        lines.push(`    { num: "${c.num||String(ci+1).padStart(2,'0')}", name: "${c.name||''}", items: "${(c.items||'').replace(/\n/g,'\\n')}", color: C.green },`);
+      });
+      lines.push(`  ]);`);
+    } else if (slide.type === 'closing') {
+      lines.push(`  addClosingSlide(s, {`);
+      lines.push(`    title:    "${d.title || 'شكراً'}",`);
+      lines.push(`    subtitle: "${d.subtitle || 'الخطوات التالية'}",`);
+      lines.push(`    steps:    [`);
+      (d.steps || []).slice(0,4).forEach(step => {
+        lines.push(`      "${step}",`);
+      });
+      lines.push(`    ]`);
+      lines.push(`  });`);
+    }
+
+    lines.push(`}`);
+    lines.push('');
+  });
+
+  const codeEl = document.getElementById('code-output');
+  codeEl.textContent = lines.join('\n');
+  document.getElementById('code-panel').style.display = 'block';
+}
+
+function copyCode() {
+  const code = document.getElementById('code-output').textContent;
+  navigator.clipboard.writeText(code).then(() => {
+    const b = document.querySelector('.btn-copy-code');
+    b.textContent = '✓ تم النسخ!';
+    setTimeout(()=> b.textContent = '📋 نسخ الكود', 2000);
+  });
+}
+
+function esc(t='') {
+  return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Tabs ──────────────────────────────────────────────
+function switchTab(tab) {
+  document.getElementById('pane-new').style.display    = tab==='new'    ? 'block' : 'none';
+  document.getElementById('pane-review').style.display = tab==='review' ? 'block' : 'none';
+  document.getElementById('tab-new').classList.toggle('active',    tab==='new');
+  document.getElementById('tab-review').classList.toggle('active', tab==='review');
+  document.getElementById('results-area').innerHTML =
+    `<div class="empty-state"><div class="icon">${tab==='new'?'🎨':'🔍'}</div><div>${tab==='new'?'أدخل المحتوى واضغط توليد':'ارفع ملف PPTX للمراجعة'}</div></div>`;
+  document.getElementById('code-panel').style.display = 'none';
+}
+
+// ── File Upload ───────────────────────────────────────
+let uploadedFile = null;
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f && f.name.endsWith('.pptx')) loadFile(f);
+  else alert('يرجى رفع ملف PPTX فقط');
+}
+
+function handleFile(input) {
+  if (input.files[0]) loadFile(input.files[0]);
+}
+
+function loadFile(f) {
+  uploadedFile = f;
+  document.getElementById('file-name').textContent = f.name;
+  document.getElementById('file-size').textContent  = (f.size/1024).toFixed(0) + ' KB';
+  document.getElementById('file-info').style.display  = 'flex';
+  document.getElementById('upload-zone').style.display = 'none';
+}
+
+function clearFile() {
+  uploadedFile = null;
+  document.getElementById('file-input').value = '';
+  document.getElementById('file-info').style.display  = 'none';
+  document.getElementById('upload-zone').style.display = 'block';
+}
+
+// ── Extract PPTX text ─────────────────────────────────
+async function extractPPTX(file) {
+  const zip = await JSZip.loadAsync(file);
+  const slides = [];
+  const slideFiles = Object.keys(zip.files)
+    .filter(n => n.match(/^ppt\/slides\/slide\d+\.xml$/))
+    .sort((a,b) => {
+      const na = parseInt(a.match(/\d+/)[0]);
+      const nb = parseInt(b.match(/\d+/)[0]);
+      return na - nb;
+    });
+
+  for (let i=0; i<slideFiles.length; i++) {
+    const xml  = await zip.files[slideFiles[i]].async('string');
+    const text = xml
+      .replace(/<a:r[^>]*>[\s\S]*?<\/a:r>/g, m => {
+        const t = m.match(/<a:t[^>]*>([\s\S]*?)<\/a:t>/g);
+        return t ? t.map(x=>x.replace(/<[^>]+>/g,'')).join('') + ' ' : '';
+      })
+      .replace(/<[^>]+>/g,' ')
+      .replace(/\s+/g,' ')
+      .trim();
+    if (text.length > 5) slides.push(`[شريحة ${i+1}]: ${text}`);
+  }
+  return slides.join('\n\n');
+}
+
+// ── Review PPTX ───────────────────────────────────────
+async function reviewPPTX() {
+  const key = getKey();
+  if (!key)           { alert('أدخل مفتاح Groq أولاً'); return; }
+  if (!uploadedFile)  { alert('ارفعي ملف PPTX أولاً'); return; }
+
+  const btn = document.getElementById('review-btn');
+  btn.disabled = true; btn.textContent = '⏳ جار القراءة والتحليل...';
+  document.getElementById('results-area').innerHTML =
+    `<div class="loading"><div class="spinner"></div> يقرأ الشرائح ويحللها...</div>`;
+  document.getElementById('code-panel').style.display = 'none';
+
+  try {
+    const extracted = await extractPPTX(uploadedFile);
+    if (!extracted || extracted.length < 20) {
+      throw new Error('تعذّر استخراج النص من الملف — تأكدي أن الملف يحتوي على نصوص');
+    }
+    const notes = document.getElementById('review-notes').value.trim();
+    const result = await callGroqReview(key, extracted, notes);
+    renderReview(result);
+  } catch(e) {
+    document.getElementById('results-area').innerHTML =
+      `<div style="color:#e53e3e;padding:30px;text-align:center;">⚠️ ${esc(e.message)}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = '🔍 مراجعة العرض واقتراح تعديلات';
+  }
+}
+
+async function callGroqReview(apiKey, slides, notes) {
+  const prompt = `أنت خبير في تصميم العروض التقديمية وسرد القصص البصرية. راجع العرض التالي وقدّم تقرير نقدي مفصّل.
+
+${notes ? `ملاحظات الكاتبة: ${notes}\n` : ''}
+
+محتوى العرض المستخرج:
+${slides.slice(0, 6000)}
+
+أعد JSON فقط بهذا الشكل:
+{
+  "overall_score": رقم من 1 إلى 10,
+  "overall_summary": "تقييم عام للعرض في جملتين",
+  "methodology_detected": "المنهجية المستخدمة حالياً",
+  "methodology_suggestion": "هل تنصح بتغييرها؟ ولماذا؟",
+  "style_detected": "الستايل الحالي",
+  "style_issues": "مشاكل في الاتساق البصري إن وجدت",
+  "issues": [
+    {
+      "slide": "شريحة X أو عام",
+      "priority": "high|medium|low",
+      "problem": "وصف المشكلة",
+      "suggestion": "التعديل المقترح بالتفصيل"
+    }
+  ],
+  "strengths": ["نقطة قوة 1", "نقطة قوة 2"],
+  "missing": ["عنصر مفقود 1", "عنصر مفقود 2"],
+  "reorder_suggestion": "هل تنصح بإعادة ترتيب الشرائح؟ كيف؟",
+  "font_tip": "نصيحة بشأن الخطوط",
+  "quick_wins": ["تحسين سريع 1", "تحسين سريع 2", "تحسين سريع 3"]
+}`;
+
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type':'application/json', 'Authorization':`Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model: 'llama-3.3-70b-versatile',
+      messages: [{ role:'user', content: prompt }],
+      temperature: 0.3,
+      max_tokens: 4096
+    })
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(()=>({}));
+    throw new Error(err?.error?.message || `خطأ ${res.status}`);
+  }
+
+  const data = await res.json();
+  let raw = data.choices?.[0]?.message?.content || '';
+  raw = raw.replace(/^```[a-z]*\n?/i,'').replace(/\n?```$/,'').trim();
+  return safeJSON(raw);
+}
+
+// ── Render Review ─────────────────────────────────────
+function renderReview(r) {
+  const area = document.getElementById('results-area');
+  const score = r.overall_score || 0;
+  const scoreColor = score >= 8 ? '#4caf7d' : score >= 6 ? '#f6ad55' : '#fc8181';
+
+  let html = '';
+
+  // Score
+  html += `
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
+      <div style="font-size:42px;font-weight:900;color:${scoreColor}">${score}<span style="font-size:20px;color:var(--muted)">/10</span></div>
+      <div>
+        <div style="font-size:13px;font-weight:700;color:var(--text)">تقييم العرض</div>
+        <div style="font-size:12px;color:#ccc;margin-top:3px;">${esc(r.overall_summary||'')}</div>
+      </div>
+    </div>`;
+
+  // Methodology & Style
+  html += `<div class="summary-box">
+    📐 <strong>المنهجية الحالية:</strong> ${esc(r.methodology_detected||'—')} — ${esc(r.methodology_suggestion||'')}
+    <br>🎨 <strong>الستايل:</strong> ${esc(r.style_detected||'—')} — ${esc(r.style_issues||'لا مشاكل')}
+  </div>`;
+
+  // Issues
+  if ((r.issues||[]).length) {
+    html += `<div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;">⚠️ النقاط التي تحتاج تعديل</div>`;
+    r.issues.forEach(issue => {
+      const pcls = `priority-${issue.priority||'medium'}`;
+      const plabel = issue.priority==='high'?'عاجل':issue.priority==='medium'?'متوسط':'طفيف';
+      html += `<div class="review-card">
+        <div class="review-card-header">
+          <span class="priority ${pcls}">${plabel}</span>
+          <span style="font-size:12px;color:var(--muted)">${esc(issue.slide||'')}</span>
+          <span style="font-size:13px;font-weight:700;flex:1">${esc(issue.problem||'')}</span>
+        </div>
+        <div class="review-card-body">
+          <div class="suggestion-box">💡 ${esc(issue.suggestion||'')}</div>
+        </div>
+      </div>`;
+    });
+  }
+
+  // Strengths
+  if ((r.strengths||[]).length) {
+    html += `<div style="font-size:12px;font-weight:700;color:var(--muted);margin:12px 0 8px">✨ نقاط القوة</div>`;
+    html += `<ul style="padding-right:18px;font-size:13px;color:#4caf7d;line-height:2">${r.strengths.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`;
+  }
+
+  // Missing
+  if ((r.missing||[]).length) {
+    html += `<div style="font-size:12px;font-weight:700;color:var(--muted);margin:12px 0 8px">🔲 عناصر مفقودة</div>`;
+    html += `<ul style="padding-right:18px;font-size:13px;color:#f6ad55;line-height:2">${r.missing.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`;
+  }
+
+  // Quick wins
+  if ((r.quick_wins||[]).length) {
+    html += `<div style="font-size:12px;font-weight:700;color:var(--muted);margin:12px 0 8px">⚡ تحسينات سريعة</div>`;
+    r.quick_wins.forEach(w => {
+      html += `<div class="design-tip">→ ${esc(w)}</div>`;
+    });
+  }
+
+  // Reorder + Font
+  if (r.reorder_suggestion) html += `<div class="design-tip" style="margin-top:10px">🔀 ${esc(r.reorder_suggestion)}</div>`;
+  if (r.font_tip) html += `<div class="design-tip">🖊️ ${esc(r.font_tip)}</div>`;
+
+  area.innerHTML = html;
+}
+</script>
+</body>
+</html>
